@@ -22,19 +22,25 @@ module Set = struct
 end
 
 let is_wildcard name =
-  match Domain_name.get_label name 0 with
-  | Ok "*" -> Some (Domain_name.drop_label_exn name)
-  | _ -> None
+  if Domain_name.count_labels name > 1 then
+    (* we treat "*" as a strict name *)
+    match Domain_name.get_label name 0 with
+    | Ok "*" -> Some (Domain_name.drop_label_exn name)
+    | _ -> None
+  else
+    None
 
 let host name =
-  match Domain_name.of_string name with
-  | Error _ -> None
-  | Ok dn ->
-    let wild, name = match is_wildcard dn with
-      | None -> `Strict, dn
-      | Some dn' -> `Wildcard, dn'
-    in
-    match Domain_name.host name with
+  if name = "" then
+    None
+  else
+    match Domain_name.of_string name with
     | Error _ -> None
-    | Ok hostname -> Some (wild, hostname)
-
+    | Ok dn ->
+      let wild, name = match is_wildcard dn with
+        | None -> `Strict, dn
+        | Some dn' -> `Wildcard, dn'
+      in
+      match Domain_name.host name with
+      | Error _ -> None
+      | Ok hostname -> Some (wild, hostname)
